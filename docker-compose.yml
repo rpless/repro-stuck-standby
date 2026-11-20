@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: openbao
+      POSTGRES_PASSWORD: openbao
+      POSTGRES_DB: openbao
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openbao -d openbao"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  bao1: &bao
+    build: .
+    hostname: bao1
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      BAO_API_ADDR: http://bao1:8200
+      BAO_CLUSTER_ADDR: http://bao1:8201
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "8200:8200"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8200/v1/sys/health?standbyok=true&uninitcode=200&sealedcode=200"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 5s
+
+  bao2:
+    <<: *bao
+    hostname: bao2
+    environment:
+      BAO_API_ADDR: http://bao2:8200
+      BAO_CLUSTER_ADDR: http://bao2:8201
+    ports:
+      - "8210:8200"
+
+  bao3:
+    <<: *bao
+    hostname: bao3
+    environment:
+      BAO_API_ADDR: http://bao3:8200
+      BAO_CLUSTER_ADDR: http://bao3:8201
+    ports:
+      - "8220:8200"
