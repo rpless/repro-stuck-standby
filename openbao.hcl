@@ -7,4 +7,6 @@ listener "tcp" {
 storage "postgresql" {
   connection_url = "postgres://openbao:openbao@postgres:5432/openbao?sslmode=disable"
   ha_enabled     = "true"
+  max_parallel             = "8"
+  transaction_max_parallel = "7"
 }
